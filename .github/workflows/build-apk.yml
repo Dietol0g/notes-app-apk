@@ -23,17 +23,22 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Create package.json
+        run: echo '{"name":"notes-app","version":"1.0.0"}' > package.json
+
       - name: Install Capacitor
         run: npm install @capacitor/core @capacitor/cli
 
       - name: Init Capacitor
         run: |
-          npx cap init "Блокнот" com.notes.app --web-dir . --yes
+          mkdir -p www
+          cp index.html www/index.html
+          if [ -f logo.png ]; then cp logo.png www/logo.png; fi
+          npx cap init "Блокнот" com.notes.app --web-dir www
           npx cap add android
           npx cap sync android
-
-      - name: Generate app icons from logo.png
-        run: npx @capacitor/assets generate --android
+        env:
+          CI: true
 
       - name: Build APK
         run: cd android && ./gradlew assembleDebug
