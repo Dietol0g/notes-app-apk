@@ -48,7 +48,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
+    html, body { height: 100%; width: 100%; }
 
     body {
       font-family: var(--font-ui);
@@ -124,7 +124,7 @@
     .btn.primary:hover { opacity: .92; }
     .btn.icon { width: 38px; height: 38px; padding: 0; font-size: 17px; }
 
-    .layout { display: flex; flex: 1; min-height: 0; }
+    .layout { display: flex; flex: 1; min-height: 0; width: 100%; }
 
     /* ── Левая панель ───────────────────────────────── */
     .sidebar {
@@ -218,7 +218,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       box-shadow: 0 8px 24px rgba(0,0,0,.3);
-      min-width: 170px;
+      min-width: 190px;
       padding: 4px;
       display: none;
     }
@@ -316,6 +316,23 @@
       min-height: 0;
       box-shadow: 0 4px 20px rgba(0,0,0,.06);
     }
+
+    /* Поле названия заметки справа */
+    .title-input {
+      width: 100%;
+      border: none;
+      border-bottom: 2px solid var(--paper-border);
+      padding: 4px 2px 10px;
+      font-family: var(--font-title);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--paper-text);
+      background: transparent;
+      outline: none;
+      flex-shrink: 0;
+    }
+    .title-input::placeholder { color: #a0a8b8; }
+    .title-input:focus { border-bottom-color: var(--accent); }
 
     .todo-list {
       flex: 1;
@@ -421,6 +438,7 @@
 
       .sidebar {
         width: 100%;
+        flex: 1;
         height: 100%;
         border-right: none;
       }
@@ -431,7 +449,6 @@
         height: 100%;
       }
 
-      /* Когда открыта заметка — прячем список, показываем редактор */
       body.mobile-editor-open .sidebar { display: none; }
       body.mobile-editor-open .editor { display: flex; }
 
@@ -444,6 +461,7 @@
       .brand-wrap img { width: 24px; height: 24px; }
       .btn { padding: 7px 10px; font-size: 13px; }
       .name-input { width: 110px; }
+      .title-input { font-size: 18px; }
     }
   </style>
 </head>
@@ -482,6 +500,8 @@
         </div>
 
         <div class="paper">
+          <input id="title-input" class="title-input" type="text" placeholder="Название заметки" />
+
           <div id="todo-list" class="todo-list"></div>
 
           <div class="todo-add-row">
@@ -531,6 +551,7 @@
     const editorAuthor = document.getElementById("editor-author");
     const editorDate = document.getElementById("editor-date");
     const backBtn = document.getElementById("back-btn");
+    const titleInput = document.getElementById("title-input");
 
     const todoListEl = document.getElementById("todo-list");
     const newItemInput = document.getElementById("new-item-input");
@@ -592,7 +613,15 @@
         notes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         notes.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
         renderNotesList();
-        if (selectedId && !notes.find(n => n.id === selectedId)) closeEditor();
+
+        if (selectedId) {
+          const current = notes.find(n => n.id === selectedId);
+          if (!current) {
+            closeEditor();
+          } else if (document.activeElement !== titleInput) {
+            titleInput.value = current.title || "";
+          }
+        }
       });
     }
 
@@ -623,9 +652,11 @@
         .filter(it => it.text.length > 0);
 
       const text = cleanItems.map(it => it.text).join("\n");
+      const title = titleInput.value.trim() || n.title || "Без названия";
 
       try {
         await updateDoc(doc(db, "notes", selectedId), {
+          title,
           items: cleanItems,
           text,
           updatedAt: serverTimestamp()
@@ -633,6 +664,22 @@
       } catch (e) {
         console.error("autosave error:", e);
       }
+    }
+
+    /* ── Переименование заметки ─────────────────────── */
+    async function renameNote(n) {
+      const current = n.title || "Новая заметка";
+      const input = prompt("Изменить название заметки:", current);
+      if (input === null) return;
+      const trimmed = input.trim();
+      if (!trimmed) return;
+
+      await updateDoc(doc(db, "notes", n.id), {
+        title: trimmed,
+        updatedAt: serverTimestamp()
+      });
+
+      if (selectedId === n.id) titleInput.value = trimmed;
     }
 
     /* ── Глобальное меню поверх всего ───────────────── */
@@ -656,7 +703,7 @@
       }
 
       const rect = anchorEl.getBoundingClientRect();
-      const menuWidth = 180;
+      const menuWidth = 200;
       const menuHeight = items.length * 44 + 12;
       let left = Math.min(rect.left, window.innerWidth - menuWidth - 8);
       let top = rect.bottom + 4;
@@ -672,7 +719,7 @@
     window.addEventListener("resize", closeGlobalMenu);
     window.addEventListener("scroll", closeGlobalMenu, true);
 
-    /* ── Список слева ───────────────────────────────── */
+    /* ── Список заметок слева ───────────────────────── */
     function renderNotesList() {
       notesListEl.innerHTML = "";
       if (notes.length === 0) {
@@ -698,11 +745,12 @@
         const menuBtn = document.createElement("button");
         menuBtn.className = "menu-btn";
         menuBtn.textContent = "⋮";
-        menuBtn.title = "Действия";
+        menuBtn.title = "Действия с заметкой";
         menuBtn.onclick = (e) => {
           e.stopPropagation();
           openGlobalMenu(menuBtn, [
-            { label: "Редактировать", onClick: () => openEditor(n.id, true) },
+            { label: "Изменить название", onClick: () => renameNote(n) },
+            { label: "Открыть / Редактировать", onClick: () => openEditor(n.id, true) },
             { label: "Удалить", danger: true, onClick: () => deleteNote(n) }
           ]);
         };
@@ -713,7 +761,7 @@
       }
     }
 
-    /* ── Редактор ───────────────────────────────────── */
+    /* ── Редактор заметки справа ────────────────────── */
     function openEditor(id, focusInput) {
       const n = notes.find(x => x.id === id);
       if (!n) return;
@@ -721,6 +769,7 @@
       placeholderEl.style.display = "none";
       editorForm.style.display = "flex";
 
+      titleInput.value = n.title || "";
       draftItems = noteToItems(n);
       draftHistory = [...(n.history || [])];
       renderItems();
@@ -732,7 +781,6 @@
 
       renderNotesList();
 
-      // на мобильном открываем «второй экран» с редактором
       if (isMobile()) {
         document.body.classList.add("mobile-editor-open");
       }
@@ -749,6 +797,11 @@
     }
 
     backBtn.onclick = () => closeEditor();
+
+    titleInput.addEventListener("blur", () => {
+      if (!selectedId) return;
+      autoSave();
+    });
 
     function renderItems() {
       todoListEl.innerHTML = "";
@@ -793,13 +846,13 @@
         const menuBtn = document.createElement("button");
         menuBtn.className = "menu-btn";
         menuBtn.textContent = "⋮";
-        menuBtn.title = "Действия";
+        menuBtn.title = "Действия с пунктом";
         menuBtn.onclick = (e) => {
           e.stopPropagation();
           openGlobalMenu(menuBtn, [
-            { label: "Редактировать", onClick: () => text.focus() },
+            { label: "Редактировать текст", onClick: () => text.focus() },
             {
-              label: "Удалить",
+              label: "Удалить пункт",
               danger: true,
               onClick: async () => {
                 draftItems = draftItems.filter(x => x.id !== it.id);
@@ -874,10 +927,12 @@
       }
 
       const text = draftItems.map(it => it.text).join("\n");
+      const newTitle = titleInput.value.trim() || n.title || "Без названия";
 
       saveBtn.disabled = true;
       try {
         await updateDoc(doc(db, "notes", selectedId), {
+          title: newTitle,
           items: draftItems,
           text,
           history,
@@ -900,8 +955,12 @@
       localStorage.setItem("author", author);
       nameInput.value = author;
 
+      const newTitle = prompt("Название новой заметки:", "Новая заметка");
+      if (newTitle === null) return;
+      const title = newTitle.trim() || "Новая заметка";
+
       const ref = await addDoc(collection(db, "notes"), {
-        title: "Новая заметка",
+        title,
         text: "",
         items: [],
         author,
@@ -930,7 +989,6 @@
       }
     });
 
-    // при повороте/ресайзе с мобильного на десктоп — сбрасываем класс
     window.addEventListener("resize", () => {
       if (!isMobile()) document.body.classList.remove("mobile-editor-open");
     });
