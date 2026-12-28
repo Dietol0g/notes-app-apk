@@ -23,17 +23,31 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Create package.json
-        run: echo '{"name":"notes-app","version":"1.0.0"}' > package.json
+      - name: Create package.json and install deps
+        run: |
+          echo '{"name":"notes-app","version":"1.0.0"}' > package.json
+          npm install @capacitor/core @capacitor/cli @capacitor/android firebase@10.12.0 esbuild
 
-      - name: Install Capacitor
-        run: npm install @capacitor/core @capacitor/cli @capacitor/android
-
-      - name: Prepare web folder
+      - name: Prepare www folder and bundle Firebase locally
         run: |
           mkdir -p www
-          cp index.html www/index.html
           if [ -f logo.png ]; then cp logo.png www/logo.png; fi
+
+          cat > prepare.mjs << 'EOF'
+          import fs from 'fs';
+          let html = fs.readFileSync('index.html', 'utf8');
+          const m = html.match(/<script type="module">([\s\S]*?)<\/script>/);
+          if (!m) { console.error('No module script found'); process.exit(1); }
+          let js = m[1]
+            .replace('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js', 'firebase/app')
+            .replace('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js', 'firebase/firestore');
+          fs.writeFileSync('app-entry.js', js);
+          html = html.replace(m[0], '<script defer src="app.js"></script>');
+          fs.writeFileSync('www/index.html', html);
+          EOF
+
+          node prepare.mjs
+          npx esbuild app-entry.js --bundle --minify --format=iife --outfile=www/app.js
 
       - name: Init Capacitor
         run: |
@@ -44,7 +58,10 @@ jobs:
           CI: true
 
       - name: Generate app icons
-        run: npx @capacitor/assets generate --android
+        run: |
+          if [ -f logo.png ]; then
+            npx @capacitor/assets generate --android || echo "Icon generation skipped"
+          fi
 
       - name: Build APK
         run: cd android && ./gradlew assembleDebug
