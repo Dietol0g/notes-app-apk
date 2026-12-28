@@ -57,11 +57,29 @@ jobs:
         env:
           CI: true
 
-      - name: Generate app icons
+      - name: Replace Android launcher icons with logo.png
         run: |
-          if [ -f logo.png ]; then
-            npx @capacitor/assets generate --android || echo "Icon generation skipped"
+          if [ ! -f logo.png ]; then
+            echo "ERROR: logo.png not found in repository root"
+            exit 1
           fi
+
+          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null
+
+          declare -A sizes=( ["mdpi"]=48 ["hdpi"]=72 ["xhdpi"]=96 ["xxhdpi"]=144 ["xxxhdpi"]=192 )
+          for d in "${!sizes[@]}"; do
+            dir="android/app/src/main/res/mipmap-$d"
+            mkdir -p "$dir"
+            convert logo.png -resize "${sizes[$d]}x${sizes[$d]}" "$dir/ic_launcher.png"
+            convert logo.png -resize "${sizes[$d]}x${sizes[$d]}" "$dir/ic_launcher_round.png"
+          done
+
+          for d in "${!sizes[@]}"; do
+            dir="android/app/src/main/res/mipmap-$d"
+            convert logo.png -resize "$(( ${sizes[$d]} * 108 / 48 ))x$(( ${sizes[$d]} * 108 / 48 ))" "$dir/ic_launcher_foreground.png" 2>/dev/null || true
+          done
+
+          ls -la android/app/src/main/res/mipmap-xxxhdpi/
 
       - name: Build APK
         run: cd android && ./gradlew assembleDebug
