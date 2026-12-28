@@ -27,7 +27,7 @@ jobs:
         run: echo '{"name":"notes-app","version":"1.0.0"}' > package.json
 
       - name: Install Capacitor
-        run: npm install @capacitor/core @capacitor/cli
+        run: npm install @capacitor/core @capacitor/cli @capacitor/android
 
       - name: Init Capacitor
         run: |
