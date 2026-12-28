@@ -29,16 +29,22 @@ jobs:
       - name: Install Capacitor
         run: npm install @capacitor/core @capacitor/cli @capacitor/android
 
-      - name: Init Capacitor
+      - name: Prepare web folder
         run: |
           mkdir -p www
           cp index.html www/index.html
           if [ -f logo.png ]; then cp logo.png www/logo.png; fi
+
+      - name: Init Capacitor
+        run: |
           npx cap init "Блокнот" com.notes.app --web-dir www
           npx cap add android
           npx cap sync android
         env:
           CI: true
+
+      - name: Generate app icons
+        run: npx @capacitor/assets generate --android
 
       - name: Build APK
         run: cd android && ./gradlew assembleDebug
