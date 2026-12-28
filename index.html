@@ -123,6 +123,7 @@
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn.primary:hover { opacity: .92; }
     .btn.icon { width: 38px; height: 38px; padding: 0; font-size: 17px; }
+    .btn.danger-btn { background: var(--danger); border-color: var(--danger); color: #fff; }
 
     .layout { display: flex; flex: 1; min-height: 0; width: 100%; }
 
@@ -218,7 +219,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       box-shadow: 0 8px 24px rgba(0,0,0,.3);
-      min-width: 190px;
+      min-width: 200px;
       padding: 4px;
       display: none;
     }
@@ -275,7 +276,6 @@
       flex-shrink: 0;
     }
 
-    /* Кнопка «Назад» — видна только на мобильных */
     .back-btn {
       display: none;
       width: 36px;
@@ -317,7 +317,6 @@
       box-shadow: 0 4px 20px rgba(0,0,0,.06);
     }
 
-    /* Поле названия заметки справа */
     .title-input {
       width: 100%;
       border: none;
@@ -432,6 +431,60 @@
     }
     .name-input:focus { border-color: var(--accent); }
 
+    /* ── Модальное окно (замена prompt/confirm) ─────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .55);
+      z-index: 20000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.4);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-title {
+      font-family: var(--font-title);
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .modal-message {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .modal-input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      outline: none;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    .modal-input:focus { border-color: var(--accent); }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
     /* ── Мобильный режим (два экрана) ───────────────── */
     @media (max-width: 760px) {
       .layout { position: relative; }
@@ -520,7 +573,21 @@
     </section>
   </div>
 
+  <!-- Меню действий -->
   <div id="global-menu" class="dropdown"></div>
+
+  <!-- Модальное окно -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div class="modal-box">
+      <div id="modal-title" class="modal-title"></div>
+      <div id="modal-message" class="modal-message" style="display:none"></div>
+      <input id="modal-input" class="modal-input" type="text" style="display:none" />
+      <div class="modal-actions">
+        <button id="modal-cancel" class="btn">Отмена</button>
+        <button id="modal-ok" class="btn primary">ОК</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -562,6 +629,14 @@
 
     const globalMenu = document.getElementById("global-menu");
 
+    // Модалка
+    const modalOverlay = document.getElementById("modal-overlay");
+    const modalTitle = document.getElementById("modal-title");
+    const modalMessage = document.getElementById("modal-message");
+    const modalInput = document.getElementById("modal-input");
+    const modalCancel = document.getElementById("modal-cancel");
+    const modalOk = document.getElementById("modal-ok");
+
     function isMobile() {
       return window.matchMedia("(max-width: 760px)").matches;
     }
@@ -600,6 +675,78 @@
       });
     }
 
+    /* ── Собственные модальные окна ─────────────────── */
+    function askInput(title, defaultValue = "", placeholder = "") {
+      return new Promise((resolve) => {
+        modalTitle.textContent = title;
+        modalMessage.style.display = "none";
+        modalInput.style.display = "block";
+        modalInput.value = defaultValue;
+        modalInput.placeholder = placeholder;
+        modalCancel.textContent = "Отмена";
+        modalOk.textContent = "Сохранить";
+        modalOverlay.classList.add("open");
+
+        setTimeout(() => {
+          modalInput.focus();
+          modalInput.select();
+        }, 30);
+
+        const cleanup = (result) => {
+          modalOverlay.classList.remove("open");
+          modalOk.onclick = null;
+          modalCancel.onclick = null;
+          modalOverlay.onclick = null;
+          modalInput.onkeydown = null;
+          resolve(result);
+        };
+
+        modalOk.onclick = () => cleanup(modalInput.value);
+        modalCancel.onclick = () => cleanup(null);
+        modalOverlay.onclick = (e) => {
+          if (e.target === modalOverlay) cleanup(null);
+        };
+        modalInput.onkeydown = (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            cleanup(modalInput.value);
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            cleanup(null);
+          }
+        };
+      });
+    }
+
+    function askConfirm(title, message, okText = "Удалить") {
+      return new Promise((resolve) => {
+        modalTitle.textContent = title;
+        modalMessage.textContent = message;
+        modalMessage.style.display = "block";
+        modalInput.style.display = "none";
+        modalCancel.textContent = "Отмена";
+        modalOk.textContent = okText;
+        modalOk.className = "btn danger-btn";
+        modalOverlay.classList.add("open");
+
+        const cleanup = (result) => {
+          modalOverlay.classList.remove("open");
+          modalOk.onclick = null;
+          modalCancel.onclick = null;
+          modalOverlay.onclick = null;
+          modalOk.className = "btn primary";
+          resolve(result);
+        };
+
+        modalOk.onclick = () => cleanup(true);
+        modalCancel.onclick = () => cleanup(false);
+        modalOverlay.onclick = (e) => {
+          if (e.target === modalOverlay) cleanup(false);
+        };
+      });
+    }
+
+    /* ── Данные ─────────────────────────────────────── */
     let notes = [];
     let selectedId = null;
     let draftItems = [];
@@ -669,17 +816,20 @@
     /* ── Переименование заметки ─────────────────────── */
     async function renameNote(n) {
       const current = n.title || "Новая заметка";
-      const input = prompt("Изменить название заметки:", current);
+      const input = await askInput("Изменить название заметки", current, "Название…");
       if (input === null) return;
       const trimmed = input.trim();
       if (!trimmed) return;
+
+      // сразу обновляем локальный массив, чтобы UI не ждал перезагрузки
+      n.title = trimmed;
+      renderNotesList();
+      if (selectedId === n.id) titleInput.value = trimmed;
 
       await updateDoc(doc(db, "notes", n.id), {
         title: trimmed,
         updatedAt: serverTimestamp()
       });
-
-      if (selectedId === n.id) titleInput.value = trimmed;
     }
 
     /* ── Глобальное меню поверх всего ───────────────── */
@@ -703,7 +853,7 @@
       }
 
       const rect = anchorEl.getBoundingClientRect();
-      const menuWidth = 200;
+      const menuWidth = 210;
       const menuHeight = items.length * 44 + 12;
       let left = Math.min(rect.left, window.innerWidth - menuWidth - 8);
       let top = rect.bottom + 4;
@@ -948,14 +1098,14 @@
     newNoteBtn.onclick = async () => {
       let author = (nameInput.value || localStorage.getItem("author") || "").trim();
       if (!author) {
-        const input = prompt("Ваше имя (для метки создателя):", DEFAULT_AUTHOR);
+        const input = await askInput("Ваше имя (для метки автора)", DEFAULT_AUTHOR, "Имя");
         if (input === null) return;
         author = (input || DEFAULT_AUTHOR).trim() || DEFAULT_AUTHOR;
       }
       localStorage.setItem("author", author);
       nameInput.value = author;
 
-      const newTitle = prompt("Название новой заметки:", "Новая заметка");
+      const newTitle = await askInput("Название новой заметки", "Новая заметка", "Введите название…");
       if (newTitle === null) return;
       const title = newTitle.trim() || "Новая заметка";
 
@@ -973,7 +1123,12 @@
     };
 
     async function deleteNote(n) {
-      if (!confirm(`Удалить заметку «${n.title || "Без названия"}»?`)) return;
+      const ok = await askConfirm(
+        "Удалить заметку?",
+        `Удалить «${n.title || "Без названия"}»? Действие нельзя отменить.`,
+        "Удалить"
+      );
+      if (!ok) return;
       await deleteDoc(doc(db, "notes", n.id));
       if (selectedId === n.id) closeEditor();
     }
@@ -984,6 +1139,7 @@
         newNoteBtn.click();
       }
       if (e.key === "Escape") {
+        if (modalOverlay.classList.contains("open")) return;
         closeGlobalMenu();
         if (selectedId) closeEditor();
       }
