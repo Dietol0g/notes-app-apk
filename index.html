@@ -352,8 +352,10 @@
     .todo-row .menu-btn { color: #9aa2b2; }
     .todo-row .menu-btn:hover { background: #e2e7ef; color: #18202b; }
 
+    /* Поле ввода и кнопка «Добавить» друг под другом */
     .todo-add-row {
       display: flex;
+      flex-direction: column;
       gap: 8px;
       margin-top: 6px;
       padding-top: 10px;
@@ -361,10 +363,10 @@
       flex-shrink: 0;
     }
     .todo-add-row input {
-      flex: 1;
+      width: 100%;
       border: 1px solid var(--paper-border);
       border-radius: 8px;
-      padding: 8px 10px;
+      padding: 10px 12px;
       font-size: 15px;
       font-family: inherit;
       outline: none;
@@ -372,19 +374,27 @@
       background: #f7f9fc;
     }
     .todo-add-row input:focus { border-color: var(--accent); }
+
+    /* Кнопка «Добавить» — серебристая, как «Назад» по размеру */
     .todo-add-row .add-btn {
-      border: 1px solid var(--accent);
-      border-radius: 9px;
-      background: var(--accent);
-      color: #fff;
-      font-family: inherit;
-      font-size: 14px;
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 15px;
       font-weight: 600;
-      padding: 8px 16px;
+      border: 1px solid #c7ceda;
+      border-radius: 10px;
+      background: #d7dde8;
+      color: #18202b;
       cursor: pointer;
-      flex-shrink: 0;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity .12s, background .12s;
     }
-    .todo-add-row .add-btn:active { opacity: .85; }
+    .todo-add-row .add-btn:hover { background: #c7ceda; }
+    .todo-add-row .add-btn:active { opacity: .8; }
 
     .history {
       border-top: 1px dashed var(--paper-border);
@@ -548,7 +558,7 @@
           <div id="todo-list" class="todo-list"></div>
 
           <div class="todo-add-row">
-            <input id="new-item-input" type="text" placeholder="Введите пункт…" />
+            <input id="new-item-input" type="text" placeholder="Введите наименование" />
             <button id="add-item-btn" class="add-btn" type="button">Добавить</button>
           </div>
 
