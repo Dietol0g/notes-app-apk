@@ -60,6 +60,78 @@
       line-height: 1.5;
     }
 
+    /* ── Экран входа ───────────────────────────────── */
+    #auth-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 12px;
+      background: var(--bg);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.08);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .auth-title {
+      font-family: var(--font-title);
+      font-size: 22px;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    .auth-input {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      outline: none;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    .auth-input:focus { border-color: var(--accent); }
+    .auth-btn {
+      width: 100%;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .auth-btn:disabled { opacity: .6; cursor: default; }
+    .auth-switch {
+      text-align: center;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 14px;
+      user-select: none;
+    }
+    .auth-error {
+      color: var(--danger);
+      font-size: 13px;
+      text-align: center;
+      min-height: 18px;
+    }
+
+    /* ── Основное приложение ───────────────────────── */
+    #app-screen { flex: 1; display: none; flex-direction: column; min-height: 0; }
+
     header.topbar {
       display: flex;
       align-items: center;
@@ -518,56 +590,74 @@
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand-wrap">
-      <img src="logo.png" alt="Блокнот" onerror="this.style.display='none'" />
-      <div class="brand">Блокнот</div>
+
+  <!-- ЭКРАН ВХОДА / РЕГИСТРАЦИИ -->
+  <div id="auth-screen">
+    <div class="auth-card">
+      <div class="auth-title" id="auth-title">Вход</div>
+      <input id="login-input" class="auth-input" type="text" placeholder="Логин" autocomplete="username" />
+      <input id="password-input" class="auth-input" type="password" placeholder="Пароль" autocomplete="current-password" />
+      <input id="password2-input" class="auth-input" type="password" placeholder="Повторите пароль" style="display:none" />
+      <button id="auth-btn" class="auth-btn">Войти</button>
+      <div id="auth-switch" class="auth-switch">Нет аккаунта? Зарегистрироваться</div>
+      <div id="auth-error" class="auth-error"></div>
     </div>
-    <div class="topbar-actions">
-      <button id="theme-toggle" class="btn icon" title="Сменить тему">🌙</button>
-      <button id="new-note-btn" class="btn primary">+ Новая заметка</button>
-    </div>
-  </header>
+  </div>
 
-  <div class="layout">
-    <aside class="sidebar">
-      <div id="notes-list" class="notes-list">
-        <p class="empty">Загрузка…</p>
+  <!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+  <div id="app-screen">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <img src="logo.png" alt="Блокнот" onerror="this.style.display='none'" />
+        <div class="brand">Блокнот</div>
       </div>
-    </aside>
-
-    <section class="editor" id="editor">
-      <div class="editor-placeholder" id="editor-placeholder">
-        Выберите заметку слева или нажмите «+ Новая заметка»
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="btn icon" title="Сменить тему">🌙</button>
+        <button id="logout-btn" class="btn" title="Выйти">Выйти</button>
+        <button id="new-note-btn" class="btn primary">+ Новая заметка</button>
       </div>
+    </header>
 
-      <div class="editor-form" id="editor-form" style="display:none">
-        <div class="editor-top-row">
-          <div class="editor-head">
-            <div class="avatar" id="editor-avatar">?</div>
-            <span class="author-name" id="editor-author">Автор</span>
-            <span id="editor-date"></span>
-          </div>
+    <div class="layout">
+      <aside class="sidebar">
+        <div id="notes-list" class="notes-list">
+          <p class="empty">Загрузка…</p>
+        </div>
+      </aside>
+
+      <section class="editor" id="editor">
+        <div class="editor-placeholder" id="editor-placeholder">
+          Выберите заметку слева или нажмите «+ Новая заметка»
         </div>
 
-        <div class="paper">
-          <input id="title-input" class="title-input" type="text" placeholder="Название заметки" />
-
-          <div id="todo-list" class="todo-list"></div>
-
-          <div class="todo-add-row">
-            <input id="new-item-input" type="text" placeholder="Введите наименование" />
-            <button id="add-item-btn" class="add-btn" type="button">Добавить</button>
+        <div class="editor-form" id="editor-form" style="display:none">
+          <div class="editor-top-row">
+            <div class="editor-head">
+              <div class="avatar" id="editor-avatar">?</div>
+              <span class="author-name" id="editor-author">Автор</span>
+              <span id="editor-date"></span>
+            </div>
           </div>
 
-          <div id="history-box" class="history" style="display:none"></div>
+          <div class="paper">
+            <input id="title-input" class="title-input" type="text" placeholder="Название заметки" />
 
-          <div class="paper-footer">
-            <button id="back-btn" class="back-big-btn" type="button">← Назад</button>
+            <div id="todo-list" class="todo-list"></div>
+
+            <div class="todo-add-row">
+              <input id="new-item-input" type="text" placeholder="Введите наименование" />
+              <button id="add-item-btn" class="add-btn" type="button">Добавить</button>
+            </div>
+
+            <div id="history-box" class="history" style="display:none"></div>
+
+            <div class="paper-footer">
+              <button id="back-btn" class="back-big-btn" type="button">← Назад</button>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </div>
 
   <div id="global-menu" class="dropdown"></div>
@@ -589,7 +679,7 @@
     import {
       initializeFirestore, persistentLocalCache, getFirestore,
       collection, onSnapshot, addDoc, updateDoc, deleteDoc,
-      doc, query, serverTimestamp
+      doc, query, where, getDocs, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -612,7 +702,18 @@
       db = getFirestore(app);
     }
 
+    const authScreen = document.getElementById("auth-screen");
+    const appScreen = document.getElementById("app-screen");
+    const authTitle = document.getElementById("auth-title");
+    const loginInput = document.getElementById("login-input");
+    const passwordInput = document.getElementById("password-input");
+    const password2Input = document.getElementById("password2-input");
+    const authBtn = document.getElementById("auth-btn");
+    const authSwitch = document.getElementById("auth-switch");
+    const authError = document.getElementById("auth-error");
+
     const themeToggle = document.getElementById("theme-toggle");
+    const logoutBtn = document.getElementById("logout-btn");
     const newNoteBtn = document.getElementById("new-note-btn");
     const notesListEl = document.getElementById("notes-list");
 
@@ -653,10 +754,34 @@
       applyTheme(cur === "dark" ? "light" : "dark");
     };
 
-    const DEFAULT_AUTHOR = "Гость";
+    /* ── Утилиты хеширования ───────────────────────── */
+    async function sha256(text) {
+      const enc = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest("SHA-256", enc);
+      return Array.from(new Uint8Array(buf))
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    function makeSalt() {
+      const arr = new Uint8Array(16);
+      crypto.getRandomValues(arr);
+      return Array.from(arr)
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    /* ── Состояние ─────────────────────────────────── */
+    let currentUid = null;
+    let currentLogin = null;
+    let notes = [];
+    let selectedId = null;
+    let draftItems = [];
+    let draftHistory = [];
+    let unsubscribe = null;
 
     function getAuthor() {
-      return (localStorage.getItem("author") || DEFAULT_AUTHOR).trim() || DEFAULT_AUTHOR;
+      return currentLogin || "Гость";
     }
 
     function initials(name) {
@@ -676,6 +801,7 @@
       });
     }
 
+    /* ── Модалки ───────────────────────────────────── */
     function askInput(title, defaultValue = "", placeholder = "") {
       return new Promise((resolve) => {
         modalTitle.textContent = title;
@@ -747,15 +873,125 @@
       });
     }
 
-    let notes = [];
-    let selectedId = null;
-    let draftItems = [];
-    let draftHistory = [];
+    /* ── Регистрация / Вход (без Firebase Auth) ────── */
+    let authMode = "login";
 
-    let unsubscribe = null;
+    authSwitch.onclick = () => {
+      authMode = authMode === "login" ? "register" : "login";
+      authTitle.textContent = authMode === "login" ? "Вход" : "Регистрация";
+      password2Input.style.display = authMode === "register" ? "block" : "none";
+      authBtn.textContent = authMode === "login" ? "Войти" : "Зарегистрироваться";
+      authSwitch.textContent = authMode === "login"
+        ? "Нет аккаунта? Зарегистрироваться"
+        : "Уже есть аккаунт? Войти";
+      authError.textContent = "";
+    };
+
+    authBtn.onclick = async () => {
+      const login = loginInput.value.trim().toLowerCase();
+      const password = passwordInput.value;
+      const password2 = password2Input.value;
+      authError.textContent = "";
+
+      if (!login || !password) {
+        authError.textContent = "Заполните все поля";
+        return;
+      }
+      if (password.length < 6) {
+        authError.textContent = "Пароль минимум 6 символов";
+        return;
+      }
+      if (authMode === "register" && password !== password2) {
+        authError.textContent = "Пароли не совпадают";
+        return;
+      }
+
+      authBtn.disabled = true;
+      try {
+        const q = query(collection(db, "users"), where("login", "==", login));
+        const snap = await getDocs(q);
+
+        if (authMode === "register") {
+          if (!snap.empty) {
+            authError.textContent = "Этот логин уже занят";
+            return;
+          }
+          const salt = makeSalt();
+          const hash = await sha256(salt + ":" + password);
+          const ref = await addDoc(collection(db, "users"), {
+            login,
+            salt,
+            passwordHash: hash,
+            createdAt: serverTimestamp()
+          });
+          finishLogin(ref.id, login);
+        } else {
+          if (snap.empty) {
+            authError.textContent = "Пользователь не найден";
+            return;
+          }
+          const userDoc = snap.docs[0];
+          const data = userDoc.data();
+          const hash = await sha256(data.salt + ":" + password);
+          if (hash !== data.passwordHash) {
+            authError.textContent = "Неверный пароль";
+            return;
+          }
+          finishLogin(userDoc.id, data.login);
+        }
+      } catch (e) {
+        console.error(e);
+        authError.textContent = "Ошибка сети или доступа";
+      } finally {
+        authBtn.disabled = false;
+      }
+    };
+
+    function finishLogin(uid, login) {
+      currentUid = uid;
+      currentLogin = login;
+      localStorage.setItem("uid", uid);
+      localStorage.setItem("login", login);
+      authScreen.style.display = "none";
+      appScreen.style.display = "flex";
+      subscribeNotes();
+    }
+
+    logoutBtn.onclick = () => {
+      localStorage.removeItem("uid");
+      localStorage.removeItem("login");
+      currentUid = null;
+      currentLogin = null;
+      if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+      notes = [];
+      selectedId = null;
+      closeEditor();
+      authScreen.style.display = "flex";
+      appScreen.style.display = "none";
+      loginInput.value = "";
+      passwordInput.value = "";
+      password2Input.value = "";
+    };
+
+    // автовход, если uid уже сохранён
+    (function initAuth() {
+      const uid = localStorage.getItem("uid");
+      const login = localStorage.getItem("login");
+      if (uid && login) {
+        currentUid = uid;
+        currentLogin = login;
+        authScreen.style.display = "none";
+        appScreen.style.display = "flex";
+        subscribeNotes();
+      }
+    })();
+
+    /* ── Подписка на заметки текущего пользователя ── */
     function subscribeNotes() {
       if (unsubscribe) unsubscribe();
-      const q = query(collection(db, "notes"));
+      if (!currentUid) return;
+
+      const q = query(collection(db, "notes"), where("owner", "==", currentUid));
       unsubscribe = onSnapshot(q, (snap) => {
         notes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         notes.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
@@ -887,7 +1123,7 @@
 
         const av = document.createElement("div");
         av.className = "avatar";
-        av.textContent = initials(n.author || DEFAULT_AUTHOR);
+        av.textContent = initials(n.author || getAuthor());
 
         const title = document.createElement("div");
         title.className = "note-item-title";
@@ -924,8 +1160,8 @@
       renderItems();
       renderHistory();
 
-      editorAvatar.textContent = initials(n.author || DEFAULT_AUTHOR);
-      editorAuthor.textContent = n.author || DEFAULT_AUTHOR;
+      editorAvatar.textContent = initials(n.author || getAuthor());
+      editorAuthor.textContent = n.author || getAuthor();
       editorDate.textContent = fmtDate(n);
 
       renderNotesList();
@@ -1056,16 +1292,16 @@
     });
 
     newNoteBtn.onclick = async () => {
-      const author = getAuthor();
       const newTitle = await askInput("Название новой заметки", "Новая заметка", "Введите название…");
       if (newTitle === null) return;
       const title = newTitle.trim() || "Новая заметка";
 
       const ref = await addDoc(collection(db, "notes"), {
+        owner: currentUid,
         title,
         text: "",
         items: [],
-        author,
+        author: getAuthor(),
         tags: [],
         history: [],
         createdAt: serverTimestamp(),
@@ -1100,8 +1336,6 @@
     window.addEventListener("resize", () => {
       if (!isMobile()) document.body.classList.remove("mobile-editor-open");
     });
-
-    subscribeNotes();
   </script>
 </body>
 </html>
